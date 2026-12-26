@@ -293,11 +293,8 @@
     const PRESET_CATEGORIES = ["Kendaraan", "Identitas", "Karier", "Lainnya"];
 
     let currentTab = "home";
-    let docs = JSON.parse(localStorage.getItem(KEY) || "null") || [
-      { id: 1, title: "STNK", owner: "Fiki Riyani", category: "Kendaraan", lifetime: false, expiry: "2027-09-07", photo: "" },
-      { id: 2, title: "SIM C", owner: "Taufiq Aziz", category: "Identitas", lifetime: false, expiry: "2029-01-09", photo: "" },
-      { id: 3, title: "Paklaring", owner: "Taufiq Aziz", category: "Karier", lifetime: true, expiry: "", photo: "" }
-    ];
+    let docs = JSON.parse(localStorage.getItem(KEY) || "[]");
+
 
     function applyTheme(theme) {
       document.documentElement.setAttribute("data-theme", theme);
