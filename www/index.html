@@ -317,13 +317,57 @@
       localStorage.setItem(KEY, JSON.stringify(docs));
     }
 
-    function exportBackup() {
-      const payload = {
-        app: "BerkasKu",
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        docs
-      };
+    async function exportBackup() {
+  const payload = {
+    app: "BerkasKu",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    docs
+  };
+  const jsonStr = JSON.stringify(payload, null, 2);
+  const stamp = new Date().toISOString().slice(0, 10);
+  const fileName = `berkasku-backup-${stamp}.json`;
+
+  const cap = window.Capacitor;
+  const Filesystem = cap?.Plugins?.Filesystem;
+  const Share = cap?.Plugins?.Share;
+
+  if (cap?.isNativePlatform?.() && Filesystem) {
+    try {
+      const base64Data = btoa(unescape(encodeURIComponent(jsonStr)));
+      const writeRes = await Filesystem.writeFile({
+        path: fileName,
+        data: base64Data,
+        directory: "DOCUMENTS"
+      });
+
+      if (Share && writeRes?.uri) {
+        await Share.share({
+          title: "Backup BerkasKu",
+          text: "File cadangan dokumen BerkasKu",
+          url: writeRes.uri
+        });
+      } else {
+        alert(`Backup tersimpan di folder Documents/${fileName}`);
+      }
+      return;
+    } catch (err) {
+      alert("Gagal simpan file native: " + (err?.message || err));
+    }
+  }
+
+  // Fallback untuk browser desktop/mobile biasa
+  const blob = new Blob([jsonStr], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
