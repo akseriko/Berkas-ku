@@ -1,0 +1,6 @@
+{
+  "appId": "id.berkasku.dokumen",
+  "appName": "BerkasKu",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
