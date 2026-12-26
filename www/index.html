@@ -10,6 +10,8 @@
       --card: #ffffff;
       --primary: #2563eb;
       --primary-dark: #1d4ed8;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
       --text: #111827;
       --muted: #6b7280;
       --green-bg: #dcfce7;
@@ -46,6 +48,10 @@
       border-radius: 999px; padding: 9px 16px; font-weight: 600; font-size: 13px; cursor: pointer;
     }
     .btn-primary:active { background: var(--primary-dark); }
+    .btn-danger {
+      background: var(--danger-bg); color: var(--danger); border: none;
+      border-radius: 10px; padding: 10px 14px; font-weight: 600; font-size: 13px; cursor: pointer;
+    }
     main { padding: 16px; max-width: 600px; margin: 0 auto; }
     .section-head {
       display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
@@ -54,9 +60,7 @@
     .link-btn {
       background: none; border: none; color: var(--primary); font-weight: 600; font-size: 13px; cursor: pointer;
     }
-    .search-box {
-      display: none; margin-bottom: 14px;
-    }
+    .search-box { display: none; margin-bottom: 14px; }
     .search-box.active { display: block; }
     .search-box input {
       width: 100%; padding: 12px 14px; border-radius: 12px;
@@ -67,7 +71,10 @@
       background: var(--card); border-radius: 16px; padding: 14px;
       display: flex; align-items: center; gap: 12px;
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      cursor: pointer;
+      transition: transform 0.1s ease;
     }
+    .card:active { transform: scale(0.99); }
     .thumb {
       width: 58px; height: 58px; border-radius: 12px; flex-shrink: 0;
       background: #fee2e2; color: #dc2626;
@@ -124,7 +131,11 @@
     .field input, .field select {
       width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px;
     }
-    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .modal-actions {
+      display: flex; gap: 10px; justify-content: space-between; align-items: center; margin-top: 16px;
+    }
+    .modal-right { display: flex; gap: 8px; }
     .btn-ghost {
       background: #f3f4f6; color: var(--text); border: none;
       border-radius: 10px; padding: 10px 16px; font-weight: 600; cursor: pointer;
@@ -162,12 +173,13 @@
     <button onclick="setTab('search', this)" title="Cari">🔍</button>
     <button class="fab" onclick="openModal()" title="Tambah">+</button>
     <button onclick="setTab('urgent', this)" title="Notifikasi">🔔</button>
-    <button onclick="alert('Data tersimpan 100% lokal di perangkat Anda.')" title="Profil">👤</button>
+    <button onclick="alert('Data tersimpan 100% lokal di perangkat Anda. Ketuk kartu dokumen untuk edit atau hapus.')" title="Profil">👤</button>
   </nav>
 
   <dialog id="docModal">
     <form id="docForm" onsubmit="saveDoc(event)">
-      <h3 style="margin-top:0;">Tambah Dokumen</h3>
+      <h3 id="modalTitle" style="margin-top:0;">Tambah Dokumen</h3>
+      <input type="hidden" id="editId" />
       <div class="field">
         <label>Nama Dokumen</label>
         <input id="title" required placeholder="Contoh: STNK, SIM C, KTP" />
@@ -195,10 +207,14 @@
       <div class="field">
         <label>Foto Dokumen (opsional)</label>
         <input type="file" id="photo" accept="image/*" />
+        <div class="hint" id="photoHint" style="display:none;">Biarkan kosong jika tidak ingin mengganti foto lama.</div>
       </div>
       <div class="modal-actions">
-        <button type="button" class="btn-ghost" onclick="closeModal()">Batal</button>
-        <button type="submit" class="btn-primary">Simpan</button>
+        <button type="button" id="deleteBtn" class="btn-danger" style="display:none;" onclick="deleteDoc()">Hapus</button>
+        <div class="modal-right" style="margin-left:auto;">
+          <button type="button" class="btn-ghost" onclick="closeModal()">Batal</button>
+          <button type="submit" class="btn-primary">Simpan</button>
+        </div>
       </div>
     </form>
   </dialog>
@@ -211,6 +227,10 @@
       { id: 2, title: "SIM C", owner: "Taufiq Aziz", category: "Identitas", lifetime: false, expiry: "2029-01-09", photo: "" },
       { id: 3, title: "Paklaring", owner: "Taufiq Aziz", category: "Karier", lifetime: true, expiry: "", photo: "" }
     ];
+
+    function persist() {
+      localStorage.setItem(KEY, JSON.stringify(docs));
+    }
 
     function daysLeft(dateStr) {
       const now = new Date();
@@ -243,7 +263,29 @@
       render();
     }
 
-    function openModal() {
+    function openModal(id = null) {
+      const form = document.getElementById("docForm");
+      form.reset();
+      document.getElementById("editId").value = id || "";
+
+      if (id !== null) {
+        const doc = docs.find(d => d.id === id);
+        if (!doc) return;
+        document.getElementById("modalTitle").textContent = "Edit Dokumen";
+        document.getElementById("title").value = doc.title;
+        document.getElementById("owner").value = doc.owner;
+        document.getElementById("category").value = doc.category;
+        document.getElementById("lifetime").checked = doc.lifetime;
+        document.getElementById("expiry").value = doc.expiry || "";
+        document.getElementById("deleteBtn").style.display = "inline-block";
+        document.getElementById("photoHint").style.display = doc.photo ? "block" : "none";
+      } else {
+        document.getElementById("modalTitle").textContent = "Tambah Dokumen";
+        document.getElementById("deleteBtn").style.display = "none";
+        document.getElementById("photoHint").style.display = "none";
+      }
+
+      toggleExpiry();
       document.getElementById("docModal").showModal();
     }
 
@@ -258,20 +300,34 @@
 
     function saveDoc(e) {
       e.preventDefault();
+      const editId = document.getElementById("editId").value;
       const title = document.getElementById("title").value.trim();
       const owner = document.getElementById("owner").value.trim();
       const category = document.getElementById("category").value;
       const lifetime = document.getElementById("lifetime").checked;
-      const expiry = document.getElementById("expiry").value;
+      const expiry = lifetime ? "" : document.getElementById("expiry").value;
       const file = document.getElementById("photo").files[0];
 
       if (!lifetime && !expiry) return alert("Pilih tanggal kedaluwarsa terlebih dahulu.");
 
       const finalize = (photoData) => {
-        docs.push({ id: Date.now(), title, owner, category, lifetime, expiry, photo: photoData });
-        localStorage.setItem(KEY, JSON.stringify(docs));
-        document.getElementById("docForm").reset();
-        toggleExpiry();
+        if (editId) {
+          const idx = docs.findIndex(d => d.id === Number(editId));
+          if (idx !== -1) {
+            docs[idx] = {
+              ...docs[idx],
+              title,
+              owner,
+              category,
+              lifetime,
+              expiry,
+              photo: photoData !== null ? photoData : docs[idx].photo
+            };
+          }
+        } else {
+          docs.push({ id: Date.now(), title, owner, category, lifetime, expiry, photo: photoData || "" });
+        }
+        persist();
         closeModal();
         render();
       };
@@ -281,7 +337,19 @@
         reader.onload = () => finalize(reader.result);
         reader.readAsDataURL(file);
       } else {
-        finalize("");
+        finalize(null);
+      }
+    }
+
+    function deleteDoc() {
+      const editId = Number(document.getElementById("editId").value);
+      const doc = docs.find(d => d.id === editId);
+      if (!doc) return;
+      if (confirm(`Yakin mau hapus dokumen "${doc.title}"?`)) {
+        docs = docs.filter(d => d.id !== editId);
+        persist();
+        closeModal();
+        render();
       }
     }
 
@@ -312,7 +380,7 @@
       container.innerHTML = list.map(d => {
         if (d.lifetime) {
           return `
-            <div class="card">
+            <div class="card" onclick="openModal(${d.id})">
               <div class="thumb">${d.photo ? `<img src="${d.photo}">` : "PDF"}</div>
               <div class="info">
                 <h3>${d.title}</h3>
@@ -332,7 +400,7 @@
         const badgeCls = days <= 30 ? "danger" : days <= 90 ? "warn" : "ok";
         const pct = Math.max(8, Math.min(100, (days / 365) * 100));
         return `
-          <div class="card">
+          <div class="card" onclick="openModal(${d.id})">
             <div class="thumb">${d.photo ? `<img src="${d.photo}">` : "DOC"}</div>
             <div class="info">
               <h3>${d.title}</h3>
