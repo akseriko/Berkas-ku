@@ -293,8 +293,11 @@
     const PRESET_CATEGORIES = ["Kendaraan", "Identitas", "Karier", "Lainnya"];
 
     let currentTab = "home";
-    let docs = JSON.parse(localStorage.getItem(KEY) || "[]");
-
+    let docs = JSON.parse(localStorage.getItem(KEY) || "null") || [
+      { id: 1, title: "STNK", owner: "Fiki Riyani", category: "Kendaraan", lifetime: false, expiry: "2027-09-07", photo: "" },
+      { id: 2, title: "SIM C", owner: "Taufiq Aziz", category: "Identitas", lifetime: false, expiry: "2029-01-09", photo: "" },
+      { id: 3, title: "Paklaring", owner: "Taufiq Aziz", category: "Karier", lifetime: true, expiry: "", photo: "" }
+    ];
 
     function applyTheme(theme) {
       document.documentElement.setAttribute("data-theme", theme);
@@ -314,57 +317,13 @@
       localStorage.setItem(KEY, JSON.stringify(docs));
     }
 
-    async function exportBackup() {
-  const payload = {
-    app: "BerkasKu",
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    docs
-  };
-  const jsonStr = JSON.stringify(payload, null, 2);
-  const stamp = new Date().toISOString().slice(0, 10);
-  const fileName = `berkasku-backup-${stamp}.json`;
-
-  const cap = window.Capacitor;
-  const Filesystem = cap?.Plugins?.Filesystem;
-  const Share = cap?.Plugins?.Share;
-
-  if (cap?.isNativePlatform?.() && Filesystem) {
-    try {
-      const base64Data = btoa(unescape(encodeURIComponent(jsonStr)));
-      const writeRes = await Filesystem.writeFile({
-        path: fileName,
-        data: base64Data,
-        directory: "DOCUMENTS"
-      });
-
-      if (Share && writeRes?.uri) {
-        await Share.share({
-          title: "Backup BerkasKu",
-          text: "File cadangan dokumen BerkasKu",
-          url: writeRes.uri
-        });
-      } else {
-        alert(`Backup tersimpan di folder Documents/${fileName}`);
-      }
-      return;
-    } catch (err) {
-      alert("Gagal simpan file native: " + (err?.message || err));
-    }
-  }
-
-  // Fallback untuk browser desktop/mobile biasa
-  const blob = new Blob([jsonStr], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
-}
-
+    function exportBackup() {
+      const payload = {
+        app: "BerkasKu",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        docs
+      };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -444,58 +403,43 @@
     }
 
     function openModal(id = null) {
-  const dlg = document.getElementById("docModal");
-  const form = document.getElementById("docForm");
-  if (!dlg || !form) return;
+      const form = document.getElementById("docForm");
+      form.reset();
+      document.getElementById("editId").value = id || "";
 
-  form.reset();
-  document.getElementById("editId").value = id || "";
+      if (id !== null) {
+        const doc = docs.find(d => d.id === id);
+        if (!doc) return;
+        document.getElementById("modalTitle").textContent = "Edit Dokumen";
+        document.getElementById("title").value = doc.title;
+        document.getElementById("owner").value = doc.owner;
 
-  if (id !== null) {
-    const doc = docs.find(d => d.id === id);
-    if (!doc) return;
-    document.getElementById("modalTitle").textContent = "Edit Dokumen";
-    document.getElementById("title").value = doc.title;
-    document.getElementById("owner").value = doc.owner;
+        if (PRESET_CATEGORIES.includes(doc.category)) {
+          document.getElementById("categorySelect").value = doc.category;
+          document.getElementById("customCategory").value = "";
+        } else {
+          document.getElementById("categorySelect").value = "__custom__";
+          document.getElementById("customCategory").value = doc.category;
+        }
 
-    if (PRESET_CATEGORIES.includes(doc.category)) {
-      document.getElementById("categorySelect").value = doc.category;
-      document.getElementById("customCategory").value = "";
-    } else {
-      document.getElementById("categorySelect").value = "__custom__";
-      document.getElementById("customCategory").value = doc.category;
+        document.getElementById("lifetime").checked = doc.lifetime;
+        document.getElementById("expiry").value = doc.expiry || "";
+        document.getElementById("deleteBtn").style.display = "inline-block";
+        document.getElementById("photoHint").style.display = doc.photo ? "block" : "none";
+      } else {
+        document.getElementById("modalTitle").textContent = "Tambah Dokumen";
+        document.getElementById("deleteBtn").style.display = "none";
+        document.getElementById("photoHint").style.display = "none";
+      }
+
+      toggleCustomCategory();
+      toggleExpiry();
+      document.getElementById("docModal").showModal();
     }
 
-    document.getElementById("lifetime").checked = doc.lifetime;
-    document.getElementById("expiry").value = doc.expiry || "";
-    document.getElementById("deleteBtn").style.display = "inline-block";
-    document.getElementById("photoHint").style.display = doc.photo ? "block" : "none";
-  } else {
-    document.getElementById("modalTitle").textContent = "Tambah Dokumen";
-    document.getElementById("deleteBtn").style.display = "none";
-    document.getElementById("photoHint").style.display = "none";
-  }
-
-  toggleCustomCategory();
-  toggleExpiry();
-
-  if (typeof dlg.showModal === "function") {
-    dlg.showModal();
-  } else {
-    dlg.setAttribute("open", "true");
-  }
-}
-
-function closeModal() {
-  const dlg = document.getElementById("docModal");
-  if (!dlg) return;
-  if (typeof dlg.close === "function") {
-    dlg.close();
-  } else {
-    dlg.removeAttribute("open");
-  }
-}
-
+    function closeModal() {
+      document.getElementById("docModal").close();
+    }
 
     function toggleExpiry() {
       const isLife = document.getElementById("lifetime").checked;
