@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>BerkasKu</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --text: #111827;
+      --muted: #6b7280;
+      --green-bg: #dcfce7;
+      --green-text: #166534;
+      --amber-bg: #fef3c7;
+      --amber-text: #92400e;
+      --red-bg: #fee2e2;
+      --red-text: #991b1b;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 92px; }
+    header {
+      background: #fff;
+      padding: 18px 16px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: var(--primary); color: #fff;
+      display: grid; place-items: center; font-weight: 800; font-size: 20px;
+    }
+    .brand h1 { margin: 0; font-size: 20px; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .btn-primary {
+      background: var(--primary); color: #fff; border: none;
+      border-radius: 999px; padding: 9px 16px; font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .btn-primary:active { background: var(--primary-dark); }
+    main { padding: 16px; max-width: 600px; margin: 0 auto; }
+    .section-head {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+    }
+    .section-head h2 { margin: 0; font-size: 18px; }
+    .link-btn {
+      background: none; border: none; color: var(--primary); font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .search-box {
+      display: none; margin-bottom: 14px;
+    }
+    .search-box.active { display: block; }
+    .search-box input {
+      width: 100%; padding: 12px 14px; border-radius: 12px;
+      border: 1px solid var(--border); font-size: 14px; background: #fff;
+    }
+    .doc-list { display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: var(--card); border-radius: 16px; padding: 14px;
+      display: flex; align-items: center; gap: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .thumb {
+      width: 58px; height: 58px; border-radius: 12px; flex-shrink: 0;
+      background: #fee2e2; color: #dc2626;
+      display: grid; place-items: center; font-weight: 700; font-size: 12px; overflow: hidden;
+    }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .info { flex: 1; min-width: 0; }
+    .info h3 { margin: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meta { font-size: 13px; color: var(--muted); margin: 4px 0 8px; }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 600;
+    }
+    .badge.ok { background: var(--green-bg); color: var(--green-text); }
+    .badge.warn { background: var(--amber-bg); color: var(--amber-text); }
+    .badge.danger { background: var(--red-bg); color: var(--red-text); }
+    .ring-wrap { text-align: center; flex-shrink: 0; width: 68px; }
+    .ring {
+      width: 58px; height: 58px; border-radius: 50%; margin: 0 auto;
+      display: grid; place-items: center; background: #e5e7eb; position: relative;
+    }
+    .ring::after {
+      content: ""; position: absolute; width: 46px; height: 46px;
+      background: #fff; border-radius: 50%;
+    }
+    .ring span {
+      position: relative; z-index: 1; font-size: 11px; font-weight: 700; line-height: 1.1;
+    }
+    .ring-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #fff; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; align-items: center;
+      padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); z-index: 20;
+    }
+    .nav button {
+      background: none; border: none; color: var(--muted);
+      font-size: 20px; padding: 8px 14px; cursor: pointer;
+    }
+    .nav button.active { color: var(--primary); }
+    .nav .fab {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: var(--primary); color: #fff; font-size: 28px;
+      display: grid; place-items: center; margin-top: -22px;
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.35);
+    }
+    dialog {
+      border: none; border-radius: 20px; width: min(92vw, 420px);
+      padding: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+    dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .field input, .field select {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px;
+    }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+    .btn-ghost {
+      background: #f3f4f6; color: var(--text); border: none;
+      border-radius: 10px; padding: 10px 16px; font-weight: 600; cursor: pointer;
+    }
+    .empty { text-align: center; color: var(--muted); padding: 40px 16px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">B</div>
+      <div>
+        <h1>BerkasKu</h1>
+        <p>Semua dokumen keluarga ada di sini</p>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="openModal()">+ Tambah</button>
+  </header>
+
+  <main>
+    <div class="search-box" id="searchBox">
+      <input type="text" id="searchInput" placeholder="Cari dokumen, pemilik, atau kategori..." oninput="render()" />
+    </div>
+
+    <div class="section-head">
+      <h2 id="sectionTitle">Paling mendesak</h2>
+      <button class="link-btn" onclick="openModal()">+ Tambah dokumen</button>
+    </div>
+
+    <div class="doc-list" id="docList"></div>
+  </main>
+
+  <nav class="nav">
+    <button class="active" onclick="setTab('home', this)" title="Beranda">🏠</button>
+    <button onclick="setTab('search', this)" title="Cari">🔍</button>
+    <button class="fab" onclick="openModal()" title="Tambah">+</button>
+    <button onclick="setTab('urgent', this)" title="Notifikasi">🔔</button>
+    <button onclick="alert('Data tersimpan 100% lokal di perangkat Anda.')" title="Profil">👤</button>
+  </nav>
+
+  <dialog id="docModal">
+    <form id="docForm" onsubmit="saveDoc(event)">
+      <h3 style="margin-top:0;">Tambah Dokumen</h3>
+      <div class="field">
+        <label>Nama Dokumen</label>
+        <input id="title" required placeholder="Contoh: STNK, SIM C, KTP" />
+      </div>
+      <div class="field">
+        <label>Nama Pemilik</label>
+        <input id="owner" required placeholder="Contoh: Akseriko" />
+      </div>
+      <div class="field">
+        <label>Kategori</label>
+        <select id="category">
+          <option>Kendaraan</option>
+          <option>Identitas</option>
+          <option>Karier</option>
+          <option>Lainnya</option>
+        </select>
+      </div>
+      <div class="field">
+        <label><input type="checkbox" id="lifetime" onchange="toggleExpiry()" style="width:auto;" /> Berlaku seumur hidup</label>
+      </div>
+      <div class="field" id="expiryField">
+        <label>Tanggal Kedaluwarsa</label>
+        <input type="date" id="expiry" />
+      </div>
+      <div class="field">
+        <label>Foto Dokumen (opsional)</label>
+        <input type="file" id="photo" accept="image/*" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" onclick="closeModal()">Batal</button>
+        <button type="submit" class="btn-primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const KEY = "berkasku_docs_v1";
+    let currentTab = "home";
+    let docs = JSON.parse(localStorage.getItem(KEY) || "null") || [
+      { id: 1, title: "STNK", owner: "Fiki Riyani", category: "Kendaraan", lifetime: false, expiry: "2027-09-07", photo: "" },
+      { id: 2, title: "SIM C", owner: "Taufiq Aziz", category: "Identitas", lifetime: false, expiry: "2029-01-09", photo: "" },
+      { id: 3, title: "Paklaring", owner: "Taufiq Aziz", category: "Karier", lifetime: true, expiry: "", photo: "" }
+    ];
+
+    function daysLeft(dateStr) {
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const target = new Date(dateStr + "T00:00:00");
+      return Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+    }
+
+    function formatShort(days) {
+      if (days < 0) return "Lewat";
+      if (days < 365) return days + " hari";
+      const y = Math.floor(days / 365);
+      const m = Math.floor((days % 365) / 30);
+      return m > 0 ? `${y} thn ${m} bln` : `${y} tahun`;
+    }
+
+    function formatDate(dateStr) {
+      return new Date(dateStr + "T00:00:00").toLocaleDateString("id-ID", {
+        day: "numeric", month: "short", year: "numeric"
+      });
+    }
+
+    function setTab(tab, btn) {
+      currentTab = tab;
+      document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("searchBox").classList.toggle("active", tab === "search");
+      document.getElementById("sectionTitle").textContent =
+        tab === "urgent" ? "Akan segera habis (< 90 hari)" : tab === "search" ? "Cari dokumen" : "Paling mendesak";
+      render();
+    }
+
+    function openModal() {
+      document.getElementById("docModal").showModal();
+    }
+
+    function closeModal() {
+      document.getElementById("docModal").close();
+    }
+
+    function toggleExpiry() {
+      const isLife = document.getElementById("lifetime").checked;
+      document.getElementById("expiryField").style.display = isLife ? "none" : "block";
+    }
+
+    function saveDoc(e) {
+      e.preventDefault();
+      const title = document.getElementById("title").value.trim();
+      const owner = document.getElementById("owner").value.trim();
+      const category = document.getElementById("category").value;
+      const lifetime = document.getElementById("lifetime").checked;
+      const expiry = document.getElementById("expiry").value;
+      const file = document.getElementById("photo").files[0];
+
+      if (!lifetime && !expiry) return alert("Pilih tanggal kedaluwarsa terlebih dahulu.");
+
+      const finalize = (photoData) => {
+        docs.push({ id: Date.now(), title, owner, category, lifetime, expiry, photo: photoData });
+        localStorage.setItem(KEY, JSON.stringify(docs));
+        document.getElementById("docForm").reset();
+        toggleExpiry();
+        closeModal();
+        render();
+      };
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = () => finalize(reader.result);
+        reader.readAsDataURL(file);
+      } else {
+        finalize("");
+      }
+    }
+
+    function render() {
+      const q = document.getElementById("searchInput").value.toLowerCase();
+      let list = [...docs].sort((a, b) => {
+        if (a.lifetime && !b.lifetime) return 1;
+        if (!a.lifetime && b.lifetime) return -1;
+        if (a.lifetime && b.lifetime) return 0;
+        return daysLeft(a.expiry) - daysLeft(b.expiry);
+      });
+
+      if (currentTab === "urgent") {
+        list = list.filter(d => !d.lifetime && daysLeft(d.expiry) <= 90);
+      }
+      if (q) {
+        list = list.filter(d =>
+          `${d.title} ${d.owner} ${d.category}`.toLowerCase().includes(q)
+        );
+      }
+
+      const container = document.getElementById("docList");
+      if (!list.length) {
+        container.innerHTML = `<div class="empty">Belum ada dokumen di daftar ini.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(d => {
+        if (d.lifetime) {
+          return `
+            <div class="card">
+              <div class="thumb">${d.photo ? `<img src="${d.photo}">` : "PDF"}</div>
+              <div class="info">
+                <h3>${d.title}</h3>
+                <div class="meta">${d.owner} · ${d.category}</div>
+                <span class="badge ok">Berlaku seumur hidup</span>
+              </div>
+              <div class="ring-wrap">
+                <div class="ring" style="background:conic-gradient(#16a34a 360deg, #e5e7eb 0)">
+                  <span>∞<br>hidup</span>
+                </div>
+                <div class="ring-label">Seumur<br>hidup</div>
+              </div>
+            </div>`;
+        }
+        const days = daysLeft(d.expiry);
+        const color = days <= 30 ? "#dc2626" : days <= 90 ? "#d97706" : "#2563eb";
+        const badgeCls = days <= 30 ? "danger" : days <= 90 ? "warn" : "ok";
+        const pct = Math.max(8, Math.min(100, (days / 365) * 100));
+        return `
+          <div class="card">
+            <div class="thumb">${d.photo ? `<img src="${d.photo}">` : "DOC"}</div>
+            <div class="info">
+              <h3>${d.title}</h3>
+              <div class="meta">${d.owner} · ${d.category}</div>
+              <span class="badge ${badgeCls}">
+                ${days < 0 ? "Lewat " + Math.abs(days) + " hari" : "Habis " + days + " hari lagi"} · ${formatDate(d.expiry)}
+              </span>
+            </div>
+            <div class="ring-wrap">
+              <div class="ring" style="background:conic-gradient(${color} ${pct * 3.6}deg, #e5e7eb 0)">
+                <span>${days}<br>hari</span>
+              </div>
+              <div class="ring-label">${formatShort(days)}</div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    render();
+  </script>
+</body>
+</html>
